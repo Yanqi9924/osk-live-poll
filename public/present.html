@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSK Live Poll · Presenter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/present.css">
+</head>
+<body class="presenter">
+<div class="blob a"></div><div class="blob b"></div>
+
+<header class="top" id="top">
+  <div class="joininfo">Join at <b id="host">…</b> · code <span class="codepill" id="code">····</span></div>
+  <div class="stats"><span title="People connected now">👥 <b id="online">0</b></span><span title="Answers to this question">🗳️ <b id="nresp">0</b></span></div>
+  <img id="qrsmall" class="qrsmall" alt="">
+</header>
+
+<main class="stage" id="stage"></main>
+<div id="flyzone"></div>
+
+<nav class="controls" id="controls">
+  <button id="prev" title="Previous (←)">◀</button>
+  <select id="jump" title="Jump to slide"></select>
+  <button id="next" title="Next (→ / Space)">▶</button>
+  <span class="sep"></span>
+  <button id="lock" title="Close / open voting (L)">🔓 Voting open</button>
+  <button id="hide" title="Hide / show results (H)">👁 Results shown</button>
+  <span class="grp" id="opentools">
+    <button data-mode="wall" title="Answer wall (W)">🧱 Wall</button>
+    <button data-mode="cloud" title="Word cloud (C)">☁️ Cloud</button>
+    <button data-mode="themes" title="AI themes (T)">🧩 Themes</button>
+    <button id="group" class="primary" title="Group answers with AI (G)">✨ Group with AI</button>
+  </span>
+  <span class="sep"></span>
+  <button id="more" title="More">⋯</button>
+  <button id="fs" title="Full screen (F)">⛶</button>
+  <div class="menu" id="menu" hidden>
+    <button id="export">⬇️ Download results (Excel)</button>
+    <button id="backup">💾 Download backup (JSON)</button>
+    <button id="restore">♻️ Restore from backup file…</button>
+    <button id="edit">✏️ Edit questions</button>
+    <button id="clear">🧹 Clear answers on this slide</button>
+    <button id="toggleqr">🔳 Show / hide join QR (Q)</button>
+    <button id="openremote">📱 Phone remote link</button>
+    <button id="resetall" class="danger">⚠️ Reset ALL answers</button>
+  </div>
+</nav>
+
+<div class="modal" id="modal" hidden><div class="modal-card" id="modalcard"></div></div>
+<input type="file" id="restorefile" accept="application/json" hidden>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/present.js"></script>
+</body>
+</html>

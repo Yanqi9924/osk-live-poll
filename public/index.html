@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a0f6b">
+<title>OSK Offsite 2026 · Live Poll</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="blob a"></div><div class="blob b"></div>
+<main class="phone">
+  <div class="brand"><span class="dot"></span> OSK Offsite 2026 <span class="live" id="live">● Live</span></div>
+  <div id="view"></div>
+</main>
+<div class="reactbar" id="reactbar" hidden></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const view = $('#view');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const FACES = ['😟', '😕', '😐', '🙂', '🤩'];
+
+// Anonymous device id: lets people change their answer without counting twice.
+let pid = localStorage.getItem('pid');
+if (!pid) { pid = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now()); localStorage.setItem('pid', pid); }
+const mine = JSON.parse(localStorage.getItem('answers') || '{}');
+const remember = (id, v) => { mine[id] = v; localStorage.setItem('answers', JSON.stringify(mine)); };
+
+let code = new URLSearchParams(location.search).get('c') || localStorage.getItem('code') || '';
+let slide = null;
+let editing = false;
+let joined = false;
+
+const socket = io({ transports: ['websocket', 'polling'] });
+socket.on('connect', () => { $('#live').className = 'live'; $('#live').textContent = '● Live'; if (code) join(code, true); else showCode(); });
+socket.on('disconnect', () => { $('#live').className = 'live off'; $('#live').textContent = 'Reconnecting…'; });
+socket.on('slide', (s) => { if (!joined) return; const changed = !slide || s.id !== slide.id; slide = s; if (changed) editing = false; render(); });
+socket.on('cleared', (id) => { if (id === '*') { for (const k in mine) delete mine[k]; } else delete mine[id]; localStorage.setItem('answers', JSON.stringify(mine)); editing = false; render(); });
+
+function join(c, silent) {
+  socket.emit('join', { code: c }, (res) => {
+    if (!res?.ok) {
+      localStorage.removeItem('code');
+      code = '';
+      showCode(silent ? '' : 'That code doesn’t look right. Check the big screen.');
+      return;
+    }
+    code = c; joined = true;
+    localStorage.setItem('code', c);
+    if (location.search) history.replaceState(null, '', '/');
+    slide = res.slide;
+    buildReactions(res.reactions);
+    render();
+  });
+}
+
+function showCode(err = '') {
+  joined = false;
+  $('#reactbar').hidden = true;
+  view.innerHTML = `<div class="card">
+    <h1>Join the live poll 👋</h1>
+    <p class="sub">Enter the code shown on the big screen. Your answers are anonymous.</p>
+    <form class="codebox" id="f"><input id="code" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="1234" value="${esc(code)}"><button class="btn">Join</button></form>
+    <div class="err">${esc(err)}</div></div>`;
+  $('#f').onsubmit = (e) => { e.preventDefault(); const c = $('#code').value.trim(); if (c) join(c); };
+}
+
+function buildReactions(list) {
+  const bar = $('#reactbar');
+  bar.innerHTML = list.map((e) => `<button aria-label="React ${e}">${e}</button>`).join('');
+  bar.hidden = false;
+  bar.querySelectorAll('button').forEach((b) => (b.onclick = (ev) => {
+    socket.emit('react', { emoji: b.textContent });
+    const f = document.createElement('div'); f.className = 'fly'; f.textContent = b.textContent;
+    const r = b.getBoundingClientRect(); f.style.left = r.left + 8 + 'px'; f.style.top = r.top - 10 + 'px';
+    document.body.appendChild(f); setTimeout(() => f.remove(), 1000);
+    if (navigator.vibrate) navigator.vibrate(15);
+  }));
+}
+
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
+
+function render() {
+  if (!slide) return;
+  const s = slide;
+  if (s.type === 'title') {
+    view.innerHTML = `<div class="card wait"><div class="pulse">✨</div><h1>${esc(s.title)}</h1><p class="sub">${esc(s.subtitle || '')}</p><p class="small">You’re in! The next question will appear here automatically.</p></div>`;
+    return;
+  }
+  const answered = mine[s.id] !== undefined;
+  if (answered && !editing) {
+    view.innerHTML = `<div class="card done"><div class="big">🎉</div><h1>Thanks, answer sent!</h1>
+      <p class="sub">Watch the big screen for live results.</p>
+      ${s.locked ? '<p class="small">Voting is closed for this question.</p>' : '<button class="link" id="edit">Change my answer</button>'}</div>`;
+    if (!s.locked) $('#edit').onclick = () => { editing = true; render(); };
+    return;
+  }
+  if (s.locked) {
+    view.innerHTML = `<div class="card wait"><div class="pulse">🔒</div><h1>Voting is closed</h1><p class="sub">${esc(s.title)}</p></div>`;
+    return;
+  }
+  const head = `<h1>${esc(s.title)}</h1>${s.subtitle ? `<p class="sub">${esc(s.subtitle)}</p>` : '<div style="height:12px"></div>'}`;
+  if (s.type === 'scale') {
+    let pick = mine[s.id];
+    const nums = []; for (let i = s.min; i <= s.max; i++) nums.push(i);
+    view.innerHTML = `<div class="card">${head}<div class="scale">${nums.map((n, k) => `<button data-v="${n}" class="${pick === n ? 'sel' : ''}"><span class="e">${FACES[Math.round(k * 4 / (nums.length - 1))]}</span><span class="n">${n}</span></button>`).join('')}</div>
+      <div class="scale-labels"><span>${s.min} = ${esc(s.minLabel)}</span><span>${s.max} = ${esc(s.maxLabel)}</span></div>
+      <button class="btn block" id="send" ${pick ? '' : 'disabled'}>Submit</button><div class="err" id="err"></div></div>`;
+    view.querySelectorAll('.scale button').forEach((b) => (b.onclick = () => {
+      pick = Number(b.dataset.v);
+      view.querySelectorAll('.scale button').forEach((x) => x.classList.toggle('sel', x === b));
+      $('#send').disabled = false;
+    }));
+    $('#send').onclick = () => send(s.id, pick);
+  } else if (s.type === 'multi') {
+    const max = s.maxChoices || s.options.length;
+    const picks = new Set(mine[s.id] || []);
+    view.innerHTML = `<div class="card">${head}<div class="opts">${s.options.map((o, i) => `<button class="opt" data-i="${i}"><span class="box">✓</span><span>${esc(o)}</span></button>`).join('')}</div>
+      <div class="counter" id="cnt"></div><button class="btn block" id="send">Submit</button><div class="err" id="err"></div></div>`;
+    const sync = () => {
+      view.querySelectorAll('.opt').forEach((b) => { const on = picks.has(+b.dataset.i); b.classList.toggle('sel', on); b.disabled = !on && picks.size >= max; });
+      $('#cnt').textContent = `${picks.size} of ${max} selected`;
+      $('#send').disabled = !picks.size;
+    };
+    view.querySelectorAll('.opt').forEach((b) => (b.onclick = () => { const i = +b.dataset.i; picks.has(i) ? picks.delete(i) : picks.add(i); sync(); }));
+    sync();
+    $('#send').onclick = () => send(s.id, [...picks].sort((a, b) => a - b));
+  } else if (s.type === 'open') {
+    const max = s.maxLength || 300;
+    view.innerHTML = `<div class="card">${head}<textarea id="txt" maxlength="${max}" placeholder="Type your answer…">${esc(mine[s.id] || '')}</textarea>
+      <div class="counter" id="cnt"></div><button class="btn block" id="send">Submit</button><div class="err" id="err"></div></div>`;
+    const t = $('#txt');
+    const sync = () => { $('#cnt').textContent = `${t.value.length} / ${max}`; $('#send').disabled = !t.value.trim(); };
+    t.oninput = sync; sync();
+    $('#send').onclick = () => send(s.id, t.value.trim());
+  }
+}
+
+function send(id, value) {
+  const btn = $('#send'); btn.disabled = true; btn.textContent = 'Sending…';
+  let done = false;
+  const fail = (msg) => { if (done) return; done = true; btn.disabled = false; btn.textContent = 'Submit'; $('#err').textContent = msg; };
+  const timer = setTimeout(() => fail('No connection. Tap Submit again.'), 8000);
+  socket.timeout(8000).emit('answer', { pid, slideId: id, value }, (err, res) => {
+    clearTimeout(timer);
+    if (err) return fail('No connection. Tap Submit again.');
+    if (!res?.ok) { if (res?.error === 'Please re-join') { join(code, true); } return fail(res?.error || 'Something went wrong, try again.'); }
+    done = true; remember(id, value); editing = false;
+    if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
+    render();
+  });
+}
+</script>
+</body>
+</html>

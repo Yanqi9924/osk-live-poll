@@ -1,0 +1,19 @@
+[
+  { "id": "welcome", "type": "title", "title": "OSK Offsite 2026", "subtitle": "Grab your phone and join the live poll", "showJoin": true },
+  { "id": "d1-intro", "type": "title", "title": "Day 1: Strategic Pulse Check", "subtitle": "Road to 2030 · Where are we starting from?" },
+  { "id": "d1-q1", "type": "scale", "title": "How positive are you about OSK Group’s outlook towards 2030?", "min": 1, "max": 5, "minLabel": "Not positive", "maxLabel": "Very positive" },
+  { "id": "d1-q2", "type": "multi", "title": "What are the biggest factors shaping your outlook for OSK towards 2030?", "subtitle": "Select up to 3", "maxChoices": 3, "options": [
+    "Business Strength & Competitiveness",
+    "Growth Opportunities & Operating Environment",
+    "Financial & Capital Strength",
+    "Leadership, Talent & Execution",
+    "Innovation, Technology & Adaptability",
+    "Group Synergies & Collaboration"
+  ] },
+  { "id": "d1-end", "type": "title", "title": "Thank you!", "subtitle": "See you on Day 2" },
+  { "id": "d2-intro", "type": "title", "title": "Day 2: Strategic Roundtable", "subtitle": "Our Outlook Towards 2030 · What have we learned and what should we do?", "showJoin": true },
+  { "id": "d2-q1", "type": "scale", "title": "Having heard the discussions over the past two days, how positive are you about OSK Group’s outlook towards 2030?", "min": 1, "max": 5, "minLabel": "Not positive", "maxLabel": "Very positive" },
+  { "id": "d2-q2", "type": "open", "title": "What is your ONE most important takeaway from the past two days?", "maxLength": 300 },
+  { "id": "d2-q3", "type": "open", "title": "Looking ahead, what is ONE idea or suggestion you would like the Group to consider as we work towards 2030?", "maxLength": 300 },
+  { "id": "d2-end", "type": "title", "title": "Thank you!", "subtitle": "Together towards 2030" }
+]
